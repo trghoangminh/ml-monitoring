@@ -220,57 +220,57 @@ services:
   # ==========================================
   # Uncomment if you want Airflow monitoring
   
-  # airflow-webserver:
-  #   image: apache/airflow:2.10.2
-  #   container_name: monitoring-airflow-webserver
-  #   environment:
-  #     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-  #     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://mlflow:mlflow@postgres:5432/airflow
-  #     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
-  #     AIRFLOW__METRICS__STATSD_ON: 'true'
-  #     AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
-  #     AIRFLOW__METRICS__STATSD_PORT: 9125
-  #   ports:
-  #     - "8080:8080"
-  #   volumes:
-  #     - ./dags:/opt/airflow/dags
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - monitoring
-  #   command: webserver
+  airflow-webserver:
+    image: apache/airflow:2.10.2
+    container_name: ${USER}_monitoring-airflow-webserver
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://mlflow:mlflow@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__METRICS__STATSD_ON: 'true'
+      AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+      AIRFLOW__METRICS__STATSD_PORT: 9125
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow_dags:/opt/airflow/dags
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - monitoring
+    command: webserver
   
-  # airflow-scheduler:
-  #   image: apache/airflow:2.10.2
-  #   container_name: monitoring-airflow-scheduler
-  #   environment:
-  #     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-  #     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://mlflow:mlflow@postgres:5432/airflow
-  #     AIRFLOW__METRICS__STATSD_ON: 'true'
-  #     AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
-  #     AIRFLOW__METRICS__STATSD_PORT: 9125
-  #   volumes:
-  #     - ./dags:/opt/airflow/dags
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - monitoring
-  #   command: scheduler
+  airflow-scheduler:
+    image: apache/airflow:2.10.2
+    container_name: ${USER}_monitoring-airflow-scheduler
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://mlflow:mlflow@postgres:5432/airflow
+      AIRFLOW__METRICS__STATSD_ON: 'true'
+      AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+      AIRFLOW__METRICS__STATSD_PORT: 9125
+    volumes:
+      - ./airflow_dags:/opt/airflow/dags
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - monitoring
+    command: scheduler
   
-  # statsd-exporter:
-  #   image: prom/statsd-exporter:latest
-  #   container_name: monitoring-statsd
-  #   command:
-  #     - '--statsd.mapping-config=/tmp/statsd_mapping.yml'
-  #   ports:
-  #     - "9102:9102"
-  #     - "9125:9125/udp"
-  #   volumes:
-  #     - ./config/statsd_mapping.yml:/tmp/statsd_mapping.yml:ro
-  #   networks:
-  #     - monitoring
+  statsd-exporter:
+    image: prom/statsd-exporter:latest
+    container_name: ${USER}_monitoring-statsd
+    command:
+      - '--statsd.mapping-config=/tmp/statsd_mapping.yml'
+    ports:
+      - "9102:9102"
+      - "9125:9125/udp"
+    volumes:
+      - ./config/statsd_mapping.yml:/tmp/statsd_mapping.yml:ro
+    networks:
+      - monitoring
 
 # ==========================================
 # VOLUMES

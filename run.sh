@@ -10,10 +10,16 @@ export PATH=$PATH:/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin
 docker compose down
 
 # Bật hệ thống backend (DB, MLFlow, MinIO, Grafana)
-docker compose up --build -d postgres minio minio-init mlflow prometheus grafana
+docker compose up --build -d postgres minio minio-init mlflow prometheus grafana statsd-exporter
 
 echo "Chờ 15s để hệ thống sẵn sàng..."
 sleep 15
+
+# Khởi tạo Airflow DB và tạo user admin
+echo "=============================================="
+echo "KHỞI TẠO AIRFLOW DATABASE"
+echo "=============================================="
+docker compose run --rm airflow-webserver bash -c "airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true"
 
 echo "=============================================="
 echo "📦 CÀI ĐẶT THƯ VIỆN & TRAIN MODEL (INSTALL & TRAIN)"
@@ -27,12 +33,12 @@ echo "Đang train model..."
 HTTPS_PROXY="" HTTP_PROXY="" no_proxy="*" python3 scripts/training.py
 
 echo "=============================================="
-echo "KHỞI CHẠY API & EVIDENTLY (RUN)"
+echo "KHỞI CHẠY API, EVIDENTLY & AIRFLOW (RUN)"
 echo "=============================================="
-# Bật FastAPI app và Evidently lên
-docker compose up --build -d api evidently
+# Bật FastAPI app, Evidently và Airflow lên
+docker compose up --build -d api evidently airflow-webserver airflow-scheduler
 
-echo "Chờ 10s để API bật hoàn toàn..."
+echo "Chờ 10s để hệ thống bật hoàn toàn..."
 sleep 10
 
 echo "=============================================="
@@ -59,3 +65,4 @@ echo "3. Grafana Dashboard:  http://localhost:3000 (admin / admin)"
 echo "4. Evidently UI:       http://localhost:8001"
 echo "5. MinIO Console:      http://localhost:9001 (minio / minio123)"
 echo "6. Prometheus:         http://localhost:9090"
+echo "7. Airflow UI:         http://localhost:8080 (admin / admin)"

@@ -32,8 +32,9 @@ This project demonstrates a complete MLOps pipeline with real-time monitoring fo
 - **Metrics Collection**: Prometheus for scraping model, API, and drift metrics
 - **Visualization**: Grafana dashboards for real-time monitoring and drift analysis
 - **Drift & Data Quality Monitoring**: Evidently service for distribution drift detection and reports
+- **Task Orchestration**: Apache Airflow for scheduling data pipelines and model retraining
 - **Storage**: MinIO (S3-compatible) for model artifacts
-- **Database**: PostgreSQL for MLFlow backend store
+- **Database**: PostgreSQL for backend stores
 
 **Use Cases:**
 - Monitor model performance in production
@@ -61,12 +62,12 @@ This project demonstrates a complete MLOps pipeline with real-time monitoring fo
 │       │            │  :8001        │  exposes drift/data-quality    │
 │       │            └──────────────-┘  metrics to Prometheus         │
 │       │                                    │                        │
-│       │            ┌──────────┐            │                        │
-│       └───────────▶│  MLFlow  │◀───────────┘                        │
-│                    │  :5000   │                                     │
-│                    └────┬─────┘                                     │
-│                         │                                           │
-│              ┌──────────┴──────────┐                                │
+│       │            ┌──────────┐            │       ┌──────────┐     │
+│       └───────────▶│  MLFlow  │◀───────────┘       │ Airflow  │     │
+│                    │  :5000   │                    │  :8080   │     │
+│                    └────┬─────┘                    └────┬─────┘     │
+│                         │                               │           │
+│              ┌──────────┴──────────┬────────────────────┘           │
 │              │                     │                                │
 │         ┌────▼─────┐         ┌────▼────┐                            │
 │         │PostgreSQL│         │  MinIO  │                            │
@@ -80,6 +81,7 @@ This project demonstrates a complete MLOps pipeline with real-time monitoring fo
 
 | Service | Port | Description |
 |---------|------|-------------|
+| **Airflow** | 8080 | Task orchestration, scheduling and DAG running |
 | **MLFlow** | 5000 | Model registry and experiment tracking |
 | **FastAPI** | 8000 | Model serving API with Prometheus metrics |
 | **Evidently** | 8001 | Data drift & data-quality monitoring service (Prometheus + HTML reports) |
@@ -159,10 +161,20 @@ nano .env
 
 ###  Start Infrastructure Services
 
-Start all core infrastructure services (PostgreSQL, MinIO, MLFlow, Prometheus, Grafana):
+Start all core infrastructure services (PostgreSQL, MinIO, MLFlow, Prometheus, Grafana, Airflow):
 
+**Recommended: Use the automated script**
 ```bash
-docker-compose up -d postgres minio minio-init mlflow prometheus grafana
+chmod +x run.sh
+./run.sh
+```
+
+**Or start services manually:**
+```bash
+docker-compose up -d postgres minio minio-init mlflow prometheus grafana statsd-exporter
+
+# Initialize Airflow Database and User
+docker-compose run --rm airflow-webserver bash -c "airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true"
 ```
 
 **Wait for services to be healthy**:
@@ -211,12 +223,12 @@ python scripts/training.py
 4. Promotes model to **Production** stage
 5. Stores artifacts in MinIO bucket
 
-### Start Model Serving API
+### Start Model Serving API & Airflow
 
-Now that the model is registered, start the API:
+Now that the model is registered, start the API and Airflow:
 
 ```bash
-docker-compose up -d api
+docker-compose up -d api airflow-webserver airflow-scheduler
 ```
 
 **Verify API is running:**
@@ -279,6 +291,7 @@ These scripts will:
 | Service | URL | Credentials |
 |---------|-----|-------------|
 | **Grafana (API + Drift)** | http://localhost:3000 | admin / admin |
+| **Airflow UI** | http://localhost:8080 | admin / admin |
 | **MLFlow** | http://localhost:5000 | - |
 | **Prometheus** | http://localhost:9090 | - |
 | **MinIO Console** | http://localhost:9001 | minio / minio123 |
@@ -774,6 +787,7 @@ ml-monitoring/
 ├── scripts/                      # Training and utility scripts
 │   ├── training.py               # Model training script
 │   └── requirements.txt
+├── airflow_dags/                 # Directory for Airflow DAGs
 ├── docker-compose.yml            # Main orchestration file
 ├── .env.example                  # Environment template
 ├── .env                          # Active environment config

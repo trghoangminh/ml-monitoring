@@ -80,12 +80,12 @@ scrape_configs:
   # AIRFLOW (via StatsD Exporter)
   # ==========================================
   # Uncomment if using Airflow
-  # - job_name: 'airflow'
-  #   static_configs:
-  #     - targets: ['statsd-exporter:9102']
-  #       labels:
-  #         service: 'airflow'
-  #         application: 'orchestration'
+  - job_name: 'airflow'
+    static_configs:
+      - targets: ['statsd-exporter:9102']
+        labels:
+          service: 'airflow'
+          application: 'orchestration'
 
   # ==========================================
   # NODE EXPORTER (System Metrics)
